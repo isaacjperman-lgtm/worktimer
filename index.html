@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1D9E75" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Work Timer" />
+  <title>Work Timer</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg2: #f5f5f3;
+      --bg3: #efefec;
+      --text: #1a1a1a;
+      --text2: #6b6b6b;
+      --border: rgba(0,0,0,0.12);
+      --border2: rgba(0,0,0,0.22);
+      --green: #1D9E75;
+      --green-dark: #04342C;
+      --green-light: #E1F5EE;
+      --green-mid: #9FE1CB;
+      --blue: #378ADD;
+      --amber: #EF9F27;
+      --red: #E24B4A;
+      --red-bg: #FCEBEB;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1a1a;
+        --bg2: #242424;
+        --bg3: #2e2e2e;
+        --text: #f0f0f0;
+        --text2: #999;
+        --border: rgba(255,255,255,0.12);
+        --border2: rgba(255,255,255,0.22);
+        --green-light: #04342C;
+        --green-mid: #0F6E56;
+        --red-bg: #2d1515;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem 1.25rem 2rem;
+      max-width: 480px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    h1 {
+      font-size: 17px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--text2);
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.03em;
+    }
+
+    .toggle-row {
+      display: flex;
+      background: var(--bg2);
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 2rem;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      background: transparent;
+      border-radius: 11px;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text2);
+      cursor: pointer;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .toggle-btn.active {
+      background: var(--bg);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    }
+
+    .timer-block {
+      text-align: center;
+      margin-bottom: 2rem;
+      flex-shrink: 0;
+    }
+
+    .timer-label {
+      font-size: 13px;
+      color: var(--text2);
+      margin-bottom: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .timer-display {
+      font-size: clamp(52px, 15vw, 72px);
+      font-weight: 300;
+      letter-spacing: -2px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      font-family: 'Courier New', monospace;
+      transition: color 0.3s;
+    }
+
+    .timer-display.running { color: var(--green); }
+
+    .earned-line {
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text2);
+      margin-top: 10px;
+      min-height: 32px;
+      transition: opacity 0.2s;
+    }
+
+    .rate-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+      padding: 14px 16px;
+      background: var(--bg2);
+      border-radius: 14px;
+    }
+
+    .rate-row label {
+      font-size: 15px;
+      color: var(--text2);
+      flex: 1;
+    }
+
+    .rate-input {
+      width: 80px;
+      text-align: right;
+      font-size: 16px;
+      font-weight: 600;
+      border: 1px solid var(--border2);
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Courier New', monospace;
+      -webkit-appearance: none;
+    }
+
+    .rate-input:focus { outline: none; border-color: var(--green); }
+
+    .rate-unit {
+      font-size: 14px;
+      color: var(--text2);
+      min-width: 48px;
+    }
+
+    .start-btn {
+      display: block;
+      width: 100%;
+      padding: 20px;
+      border-radius: 16px;
+      border: 2px solid var(--border2);
+      background: var(--bg);
+      font-size: 20px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--text);
+      margin-bottom: 2rem;
+      -webkit-tap-highlight-color: transparent;
+      letter-spacing: 0.01em;
+    }
+
+    .start-btn:active { transform: scale(0.97); }
+
+    .start-btn.running {
+      background: var(--green-dark);
+      color: var(--green-mid);
+      border-color: var(--green);
+    }
+
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .log-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text2);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .log-actions { display: flex; gap: 8px; }
+
+    .log-action-btn {
+      font-size: 13px;
+      color: var(--text2);
+      background: none;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      padding: 6px 12px;
+      border-radius: 8px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .log-action-btn.export { color: var(--blue); border-color: var(--blue); }
+
+    .log-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+
+    .log-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--bg2);
+      border-radius: 14px;
+    }
+
+    .log-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .log-dot.money { background: var(--amber); }
+    .log-dot.screen { background: var(--blue); }
+
+    .log-info { flex: 1; min-width: 0; }
+    .log-date { font-size: 12px; color: var(--text2); margin-bottom: 2px; }
+    .log-dur { font-size: 15px; font-weight: 600; color: var(--text); font-family: 'Courier New', monospace; }
+    .log-reward { font-size: 15px; font-weight: 600; color: var(--text2); flex-shrink: 0; }
+
+    .delete-btn {
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text2);
+      font-size: 16px;
+      -webkit-tap-highlight-color: transparent;
+      transition: all 0.15s;
+    }
+
+    .delete-btn:active { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+
+    .empty-log {
+      font-size: 15px;
+      color: var(--text2);
+      text-align: center;
+      padding: 3rem 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--green);
+      color: white;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 10px 20px;
+      border-radius: 12px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 999;
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>Work Timer</h1>
+
+  <div class="toggle-row">
+    <button class="toggle-btn" id="btn-money" onclick="setMode('money')">Money</button>
+    <button class="toggle-btn active" id="btn-screen" onclick="setMode('screen')">Screen time</button>
+  </div>
+
+  <div class="timer-block">
+    <div class="timer-label" id="status-label">ready to work</div>
+    <div class="timer-display" id="timer">00:00:00</div>
+    <div class="earned-line" id="earned-line"></div>
+  </div>
+
+  <div class="rate-row">
+    <label id="rate-label">Min per hour:</label>
+    <input class="rate-input" type="number" id="rate-input" value="60" min="0" step="1" onchange="saveRate()" />
+    <span class="rate-unit" id="rate-unit">min/hr</span>
+  </div>
+
+  <button class="start-btn" id="main-btn" onclick="toggleTimer()">Start working</button>
+
+  <div class="log-header">
+    <span class="log-title">History</span>
+    <div class="log-actions">
+      <button class="log-action-btn export" onclick="exportCSV()">Export CSV</button>
+      <button class="log-action-btn" onclick="clearLog()">Clear all</button>
+    </div>
+  </div>
+  <div class="log-list" id="log-list"><div class="empty-log">No sessions yet</div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  var mode = 'screen';
+  var isRunning = false;
+  var startMs = 0;
+  var rafId = null;
+  var sessions = [];
+  var rates = { money: 10, screen: 60 };
+
+  function currentRate() { return rates[mode]; }
+
+  function fmt(ms) {
+    var s = Math.floor(ms / 1000);
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var sec = s % 60;
+    return pad(h) + ':' + pad(m) + ':' + pad(sec);
+  }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function tick() {
+    if (!isRunning) return;
+    var elapsed = Date.now() - startMs;
+    document.getElementById('timer').textContent = fmt(elapsed);
+    var hrs = elapsed / 3600000;
+    var earned = hrs * currentRate();
+    document.getElementById('earned-line').textContent = mode === 'money'
+      ? '$' + earned.toFixed(2) + ' earned'
+      : Math.floor(earned) + ' min screen time';
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function toggleTimer() {
+    if (!isRunning) {
+      isRunning = true;
+      startMs = Date.now();
+      document.getElementById('main-btn').textContent = 'Stop & save';
+      document.getElementById('main-btn').classList.add('running');
+      document.getElementById('timer').classList.add('running');
+      document.getElementById('status-label').textContent = 'working...';
+      document.getElementById('btn-money').disabled = true;
+      document.getElementById('btn-screen').disabled = true;
+      if ('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(() => {});
+      rafId = requestAnimationFrame(tick);
+    } else {
+      isRunning = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      var elapsed = Date.now() - startMs;
+      saveSession(elapsed);
+      document.getElementById('timer').textContent = '00:00:00';
+      document.getElementById('timer').classList.remove('running');
+      document.getElementById('earned-line').textContent = '';
+      document.getElementById('main-btn').textContent = 'Start working';
+      document.getElementById('main-btn').classList.remove('running');
+      document.getElementById('status-label').textContent = 'ready to work';
+      document.getElementById('btn-money').disabled = false;
+      document.getElementById('btn-screen').disabled = false;
+    }
+  }
+
+  function setMode(m) {
+    if (isRunning) return;
+    mode = m;
+    document.getElementById('btn-money').classList.toggle('active', m === 'money');
+    document.getElementById('btn-screen').classList.toggle('active', m === 'screen');
+    document.getElementById('rate-label').textContent = m === 'money' ? 'Per hour:' : 'Min per hour:';
+    document.getElementById('rate-unit').textContent = m === 'money' ? '$/hr' : 'min/hr';
+    document.getElementById('rate-input').step = m === 'money' ? '0.5' : '1';
+    document.getElementById('rate-input').value = rates[m];
+    localStorage.setItem('wt-mode', m);
+  }
+
+  function saveRate() {
+    var val = parseFloat(document.getElementById('rate-input').value) || 0;
+    rates[mode] = val;
+    localStorage.setItem('wt-rates', JSON.stringify(rates));
+  }
+
+  function saveSession(ms) {
+    var hrs = ms / 3600000;
+    var earned = hrs * currentRate();
+    var now = new Date();
+    var session = {
+      id: Date.now(),
+      mode: mode,
+      ms: ms,
+      earned: earned,
+      rate: currentRate(),
+      date: now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+    };
+    sessions.unshift(session);
+    if (sessions.length > 200) sessions = sessions.slice(0, 200);
+    localStorage.setItem('wt-sessions', JSON.stringify(sessions));
+    renderLog();
+    showToast('Session saved');
+  }
+
+  function deleteSession(id) {
+    sessions = sessions.filter(function(s) { return s.id !== id; });
+    localStorage.setItem('wt-sessions', JSON.stringify(sessions));
+    renderLog();
+  }
+
+  function renderLog() {
+    var el = document.getElementById('log-list');
+    if (!sessions.length) { el.innerHTML = '<div class="empty-log">No sessions yet</div>'; return; }
+    el.innerHTML = sessions.map(function(s) {
+      var reward = s.mode === 'money' ? '$' + s.earned.toFixed(2) : Math.floor(s.earned) + ' min';
+      return '<div class="log-item">' +
+        '<div class="log-dot ' + (s.mode === 'money' ? 'money' : 'screen') + '"></div>' +
+        '<div class="log-info"><div class="log-date">' + s.date + '</div><div class="log-dur">' + fmt(s.ms) + '</div></div>' +
+        '<div class="log-reward">' + reward + '</div>' +
+        '<button class="delete-btn" onclick="deleteSession(' + s.id + ')">&#x2715;</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function clearLog() {
+    if (!sessions.length) return;
+    sessions = [];
+    localStorage.setItem('wt-sessions', '[]');
+    renderLog();
+  }
+
+  function exportCSV() {
+    if (!sessions.length) { showToast('Nothing to export'); return; }
+    var rows = ['Date,Duration,Type,Earned,Rate'];
+    sessions.forEach(function(s) {
+      var type = s.mode === 'money' ? 'Money' : 'Screen time';
+      var earned = s.mode === 'money' ? '$' + s.earned.toFixed(2) : Math.floor(s.earned) + ' min';
+      var rateStr = s.mode === 'money' ? '$' + s.rate + '/hr' : s.rate + ' min/hr';
+      rows.push([s.date, fmt(s.ms), type, earned, rateStr].map(function(v) { return '"' + v + '"'; }).join(','));
+    });
+    var blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'work-sessions.csv'; a.click();
+    URL.revokeObjectURL(url);
+    showToast('CSV downloaded');
+  }
+
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function() { t.classList.remove('show'); }, 2000);
+  }
+
+  function init() {
+    try { var s = localStorage.getItem('wt-sessions'); if (s) sessions = JSON.parse(s); } catch(e) {}
+    try { var r = localStorage.getItem('wt-rates'); if (r) rates = JSON.parse(r); } catch(e) {}
+    try { var m = localStorage.getItem('wt-mode'); if (m) mode = m; } catch(e) {}
+    setMode(mode);
+    renderLog();
+  }
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function() {});
+  }
+
+  init();
+</script>
+</body>
+</html>
